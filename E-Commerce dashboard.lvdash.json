@@ -1,0 +1,4182 @@
+{
+  "datasets": [
+    {
+      "name": "customer_analytics_mv",
+      "displayName": "Customer Analytics",
+      "asset_name": "ecommerce_analytics.semantic.mv_customer_analytics"
+    },
+    {
+      "name": "review_analytics_mv",
+      "displayName": "Review Analytics",
+      "asset_name": "ecommerce_analytics.semantic.mv_review_analytics"
+    },
+    {
+      "name": "sales_analytics",
+      "displayName": "Sales Analytics",
+      "asset_name": "ecommerce_analytics.semantic.mv_sales_analytics"
+    },
+    {
+      "name": "product_analytics_mv",
+      "displayName": "Product Analytics",
+      "asset_name": "ecommerce_analytics.semantic.mv_product_analytics"
+    },
+    {
+      "name": "order_analytics_mv",
+      "displayName": "Order Analytics",
+      "asset_name": "ecommerce_analytics.semantic.mv_order_analytics"
+    },
+    {
+      "name": "payment_analytics_mv",
+      "displayName": "Payment Analytics",
+      "asset_name": "ecommerce_analytics.semantic.mv_payment_analytics"
+    },
+    {
+      "name": "top_categories",
+      "displayName": "Top 10 Categories by Revenue",
+      "config": {
+        "version": "1.1",
+        "source": "WITH ranked AS (\n  SELECT `Product Category`,\n    MEASURE(`Total Merchandise Revenue`) AS `Merchandise Revenue`,\n    ROW_NUMBER() OVER (ORDER BY MEASURE(`Total Merchandise Revenue`) DESC) AS `Rank`\n  FROM ecommerce_analytics.semantic.mv_product_analytics\n  GROUP BY ALL\n)\nSELECT `Product Category`, `Merchandise Revenue`, `Rank`\nFROM ranked\nWHERE `Rank` <= 10\nORDER BY `Rank` ASC",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "displayName": "Count",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all"
+          }
+        ]
+      }
+    },
+    {
+      "name": "top_products",
+      "displayName": "Top 10 Products by Revenue",
+      "config": {
+        "version": "1.1",
+        "source": "WITH ranked AS (\n  SELECT `Product`, `Product Category`,\n    MEASURE(`Total Merchandise Revenue`) AS `Merchandise Revenue`,\n    ROW_NUMBER() OVER (ORDER BY MEASURE(`Total Merchandise Revenue`) DESC) AS `Rank`\n  FROM ecommerce_analytics.semantic.mv_product_analytics\n  GROUP BY ALL\n)\nSELECT `Product`, `Product Category`, `Merchandise Revenue`, `Rank`\nFROM ranked\nWHERE `Rank` <= 10\nORDER BY `Rank` ASC",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "displayName": "Count",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all"
+          }
+        ]
+      }
+    },
+    {
+      "name": "top_customers",
+      "displayName": "Top 10 Customer Records by Revenue",
+      "config": {
+        "version": "1.1",
+        "source": "WITH ranked AS (\n  SELECT `Customer ID`, `Customer State`,\n    MEASURE(`Total Customer Revenue`) AS `Customer Revenue`,\n    ROW_NUMBER() OVER (ORDER BY MEASURE(`Total Customer Revenue`) DESC) AS `Rank`\n  FROM ecommerce_analytics.semantic.mv_customer_analytics\n  GROUP BY ALL\n)\nSELECT `Customer ID`, `Customer State`, `Customer Revenue`, `Rank`\nFROM ranked\nWHERE `Rank` <= 10\nORDER BY `Rank` ASC",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "displayName": "Count",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all"
+          }
+        ]
+      }
+    },
+    {
+      "name": "customer_spend_distribution",
+      "displayName": "Customer Spending Distribution",
+      "config": {
+        "version": "1.1",
+        "source": "WITH per_customer AS (\n  SELECT `Customer ID`,\n    MEASURE(`Total Customer Revenue`) AS `Revenue`\n  FROM ecommerce_analytics.semantic.mv_customer_analytics\n  GROUP BY ALL\n)\nSELECT\n  CASE\n    WHEN `Revenue` < 50 THEN '01. Under BRL 50'\n    WHEN `Revenue` < 100 THEN '02. BRL 50-99'\n    WHEN `Revenue` < 150 THEN '03. BRL 100-149'\n    WHEN `Revenue` < 200 THEN '04. BRL 150-199'\n    WHEN `Revenue` < 300 THEN '05. BRL 200-299'\n    WHEN `Revenue` < 500 THEN '06. BRL 300-499'\n    WHEN `Revenue` < 1000 THEN '07. BRL 500-999'\n    ELSE '08. BRL 1000 or more'\n  END AS `Spending Band`,\n  COUNT(*) AS `Customer Records`\nFROM per_customer\nGROUP BY ALL",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "displayName": "Count",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all"
+          }
+        ]
+      }
+    },
+    {
+      "name": "delivery_time_comparison",
+      "displayName": "Actual vs Estimated Delivery Time",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT 'Actual delivery' AS `Delivery Time Metric`, MEASURE(`Average Delivery Time`) AS `Average Days`\nFROM ecommerce_analytics.semantic.mv_order_analytics\nGROUP BY ALL\nUNION ALL\nSELECT 'Estimated delivery', MEASURE(`Average Estimated Delivery Time`)\nFROM ecommerce_analytics.semantic.mv_order_analytics\nGROUP BY ALL",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "displayName": "Count",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all"
+          }
+        ]
+      }
+    },
+    {
+      "name": "top_products_by_category",
+      "displayName": "Top Products within Top Categories",
+      "config": {
+        "version": "1.1",
+        "source": "WITH cat_ranked AS (\n  SELECT `Product Category`,\n    ROW_NUMBER() OVER (ORDER BY MEASURE(`Total Merchandise Revenue`) DESC) AS `Category Rank`\n  FROM ecommerce_analytics.semantic.mv_product_analytics\n  GROUP BY ALL\n),\nprod_ranked AS (\n  SELECT `Product Category`, `Product`,\n    MEASURE(`Total Merchandise Revenue`) AS `Merchandise Revenue`,\n    ROW_NUMBER() OVER (PARTITION BY `Product Category` ORDER BY MEASURE(`Total Merchandise Revenue`) DESC) AS `Rank in Category`\n  FROM ecommerce_analytics.semantic.mv_product_analytics\n  GROUP BY ALL\n)\nSELECT p.`Product Category`, p.`Product`, p.`Merchandise Revenue`, p.`Rank in Category`\nFROM prod_ranked p\nJOIN cat_ranked c ON p.`Product Category` = c.`Product Category`\nWHERE c.`Category Rank` <= 5 AND p.`Rank in Category` <= 10",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "displayName": "Count",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all"
+          }
+        ]
+      }
+    },
+    {
+      "name": "review_sentiment",
+      "displayName": "Review Sentiment Split",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT 'Positive (4-5)' AS `Sentiment`, MEASURE(`Positive Reviews`) AS `Reviews`\nFROM ecommerce_analytics.semantic.mv_review_analytics\nGROUP BY ALL\nUNION ALL\nSELECT 'Neutral (3)', MEASURE(`Total Reviews`) - MEASURE(`Positive Reviews`) - MEASURE(`Negative Reviews`)\nFROM ecommerce_analytics.semantic.mv_review_analytics\nGROUP BY ALL\nUNION ALL\nSELECT 'Negative (1-2)', MEASURE(`Negative Reviews`)\nFROM ecommerce_analytics.semantic.mv_review_analytics\nGROUP BY ALL",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "displayName": "Count",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "6aaf2531",
+      "displayName": "Executive Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_merch_revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(Total Merchandise Revenue)",
+                      "expression": "MEASURE(`Total Merchandise Revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Total Merchandise Revenue (BRL)",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Merchandise Revenue)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_total_orders",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Orders)",
+                      "expression": "MEASURE(`Total Orders`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Orders"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Orders)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_aov",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(Average Order Value)",
+                      "expression": "MEASURE(`Average Order Value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Average Order Value (BRL)",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Gross item value (merchandise + freight) per distinct order. Multi-item orders are counted once.",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Average Order Value)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_units_sold",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "product_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Units Sold)",
+                      "expression": "MEASURE(`Total Units Sold`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Units Sold"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Units Sold)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_review",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Average Review Score)",
+                      "expression": "MEASURE(`Average Review Score`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Review Score (1-5)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Average Review Score)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_payment_value",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Payment Value)",
+                      "expression": "MEASURE(`Total Payment Value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Total Payment Value (BRL)",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Captured payment value. Structurally different from merchandise revenue: includes freight, taxes and vouchers spread across sequential payments.",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Payment Value)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "revenue_trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_analytics",
+                  "fields": [
+                    {
+                      "name": "Order Month",
+                      "expression": "`Order Month`"
+                    },
+                    {
+                      "name": "measure(Total Merchandise Revenue)",
+                      "expression": "MEASURE(`Total Merchandise Revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Monthly Merchandise Revenue Trend (BRL)"
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "Order Month",
+                  "displayName": "Order Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Total Merchandise Revenue)",
+                  "displayName": "Merchandise Revenue (BRL)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "order_trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Purchase Month",
+                      "expression": "`Purchase Month`"
+                    },
+                    {
+                      "name": "measure(Total Orders)",
+                      "expression": "MEASURE(`Total Orders`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Monthly Order Volume Trend"
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "Purchase Month",
+                  "displayName": "Purchase Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Total Orders)",
+                  "displayName": "Total Orders",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "status_distribution",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Orders)",
+                      "expression": "MEASURE(`Total Orders`)"
+                    },
+                    {
+                      "name": "Order Status",
+                      "expression": "`Order Status`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Order Status Distribution"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(Total Orders)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Total Orders"
+                },
+                "color": {
+                  "fieldName": "Order Status",
+                  "displayName": "Order Status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 4,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "revenue_by_category",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "top_categories",
+                  "fields": [
+                    {
+                      "name": "Product Category",
+                      "expression": "`Product Category`"
+                    },
+                    {
+                      "name": "sum(Merchandise Revenue)",
+                      "expression": "SUM(`Merchandise Revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Merchandise Revenue by Product Category (Top 10)"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Product Category",
+                  "displayName": "Product Category",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(Merchandise Revenue)",
+                  "displayName": "Merchandise Revenue (BRL)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 8,
+            "width": 8,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "customer_analytics",
+      "displayName": "Customer Analytics",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_customer_records",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "customer_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Customer Records)",
+                      "expression": "MEASURE(`Total Customer Records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Total Customer Records",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Order-linked customer records, NOT verified unique individuals. customer\\_unique\\_id is 100% NULL in the source data.",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Customer Records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_customer_orders",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "customer_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Orders)",
+                      "expression": "MEASURE(`Total Orders`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Orders"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Orders)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_customer_revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "customer_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Customer Revenue)",
+                      "expression": "MEASURE(`Total Customer Revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Customer Revenue (BRL)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Customer Revenue)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_customer_spend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "customer_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Average Customer Spending)",
+                      "expression": "MEASURE(`Average Customer Spending`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Average Customer Spending (BRL)",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Gross revenue per order-linked customer record. Equals Average Order Value because each record is 1:1 with an order.",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Average Customer Spending)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "note_customer_identity",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "**How to read this page:** every figure counts **order-linked customer records, not verified unique individuals**. `customer_unique_id` is 100% NULL in the source data, so repeat-customer, retention and lifetime-value metrics **cannot be computed and are intentionally omitted**. Because each customer record is 1:1 with an order, **Average Customer Spending equals Average Order Value**. The 'Unknown' state bucket groups orders whose customer has no location data; it is preserved, never dropped."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "records_by_state",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "customer_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Customer State",
+                      "expression": "`Customer State`"
+                    },
+                    {
+                      "name": "measure(Total Customer Records)",
+                      "expression": "MEASURE(`Total Customer Records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Customer Records by State"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Customer State",
+                  "displayName": "Customer State",
+                  "scale": {
+                    "categorySize": {
+                      "number": 15,
+                      "type": "number-of-categories"
+                    },
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Total Customer Records)",
+                  "displayName": "Total Customer Records",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "revenue_by_state",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "customer_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Customer State",
+                      "expression": "`Customer State`"
+                    },
+                    {
+                      "name": "measure(Total Customer Revenue)",
+                      "expression": "MEASURE(`Total Customer Revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Customer Revenue by State (BRL)"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Customer State",
+                  "displayName": "Customer State",
+                  "scale": {
+                    "categorySize": {
+                      "number": 15,
+                      "type": "number-of-categories"
+                    },
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Total Customer Revenue)",
+                  "displayName": "Total Customer Revenue (BRL)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "top_customers_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "top_customers",
+                  "fields": [
+                    {
+                      "name": "Rank",
+                      "expression": "`Rank`"
+                    },
+                    {
+                      "name": "Customer ID",
+                      "expression": "`Customer ID`"
+                    },
+                    {
+                      "name": "Customer State",
+                      "expression": "`Customer State`"
+                    },
+                    {
+                      "name": "Customer Revenue",
+                      "expression": "`Customer Revenue`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Top 10 Customer Records by Total Revenue"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "Rank"
+                  },
+                  {
+                    "fieldName": "Customer ID"
+                  },
+                  {
+                    "fieldName": "Customer State"
+                  },
+                  {
+                    "fieldName": "Customer Revenue"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "spend_distribution",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "customer_spend_distribution",
+                  "fields": [
+                    {
+                      "name": "Spending Band",
+                      "expression": "`Spending Band`"
+                    },
+                    {
+                      "name": "sum(Customer Records)",
+                      "expression": "SUM(`Customer Records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Customer Spending Distribution (BRL)"
+                },
+                "description": {
+                  "fields": [],
+                  "value": "Gross revenue per order-linked customer record."
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Spending Band",
+                  "displayName": "Spending Band",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(Customer Records)",
+                  "displayName": "Customer Records",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "product_analytics",
+      "displayName": "Product Analytics",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_units_sold",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "product_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Units Sold)",
+                      "expression": "MEASURE(`Total Units Sold`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Units Sold"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Units Sold)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_merch_revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "product_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Merchandise Revenue)",
+                      "expression": "MEASURE(`Total Merchandise Revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Merchandise Revenue (BRL)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Merchandise Revenue)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_asp",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "product_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Average Selling Price)",
+                      "expression": "MEASURE(`Average Selling Price`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Selling Price (BRL)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Average Selling Price)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_distinct_products",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "product_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Distinct Products Sold)",
+                      "expression": "MEASURE(`Distinct Products Sold`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Distinct Products Sold"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Distinct Products Sold)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "top_products",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "top_products",
+                  "fields": [
+                    {
+                      "name": "Product",
+                      "expression": "`Product`"
+                    },
+                    {
+                      "name": "sum(Merchandise Revenue)",
+                      "expression": "SUM(`Merchandise Revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Top 10 Products by Merchandise Revenue"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Product",
+                  "displayName": "Product",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(Merchandise Revenue)",
+                  "displayName": "Merchandise Revenue (BRL)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "top_categories",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "top_categories",
+                  "fields": [
+                    {
+                      "name": "Product Category",
+                      "expression": "`Product Category`"
+                    },
+                    {
+                      "name": "sum(Merchandise Revenue)",
+                      "expression": "SUM(`Merchandise Revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Top 10 Categories by Merchandise Revenue"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Product Category",
+                  "displayName": "Product Category",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(Merchandise Revenue)",
+                  "displayName": "Merchandise Revenue (BRL)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "revenue_contribution",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "product_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Product Category",
+                      "expression": "`Product Category`"
+                    },
+                    {
+                      "name": "measure(Revenue Contribution)",
+                      "expression": "MEASURE(`Revenue Contribution`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Revenue Contribution by Category (% of total merchandise revenue)"
+                },
+                "description": {
+                  "fields": [],
+                  "value": "Fixed-LOD denominator = all-products merchandise revenue computed inside the metric view (BRL 13.59M, full period). Verified by test: dashboard and category filters do NOT change the denominator, so shares stay relative to the total even when filtered."
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Product Category",
+                  "displayName": "Product Category",
+                  "scale": {
+                    "categorySize": {
+                      "number": 15,
+                      "type": "number-of-categories"
+                    },
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Revenue Contribution)",
+                  "displayName": "Revenue Contribution",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "units_by_category",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "product_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Product Category",
+                      "expression": "`Product Category`"
+                    },
+                    {
+                      "name": "measure(Total Units Sold)",
+                      "expression": "MEASURE(`Total Units Sold`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Units Sold by Category (Uncategorized preserved)"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Product Category",
+                  "displayName": "Product Category",
+                  "scale": {
+                    "categorySize": {
+                      "number": 15,
+                      "type": "number-of-categories"
+                    },
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Total Units Sold)",
+                  "displayName": "Total Units Sold",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 9,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "asp_by_category",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "product_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Product Category",
+                      "expression": "`Product Category`"
+                    },
+                    {
+                      "name": "measure(Average Selling Price)",
+                      "expression": "MEASURE(`Average Selling Price`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Average Selling Price by Category (BRL)"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Product Category",
+                  "displayName": "Product Category",
+                  "scale": {
+                    "categorySize": {
+                      "number": 15,
+                      "type": "number-of-categories"
+                    },
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Average Selling Price)",
+                  "displayName": "Average Selling Price (BRL)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 9,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "top_products_in_category",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "top_products_by_category",
+                  "fields": [
+                    {
+                      "name": "Product Category",
+                      "expression": "`Product Category`"
+                    },
+                    {
+                      "name": "Rank in Category",
+                      "expression": "`Rank in Category`"
+                    },
+                    {
+                      "name": "Product",
+                      "expression": "`Product`"
+                    },
+                    {
+                      "name": "Merchandise Revenue",
+                      "expression": "`Merchandise Revenue`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Top Products within Each of the Top 5 Revenue Categories"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "Product Category"
+                  },
+                  {
+                    "fieldName": "Rank in Category"
+                  },
+                  {
+                    "fieldName": "Product"
+                  },
+                  {
+                    "fieldName": "Merchandise Revenue"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 15,
+            "width": 12,
+            "height": 8
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "order_fulfilment",
+      "displayName": "Order & Fulfilment Analytics",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_total_orders",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Orders)",
+                      "expression": "MEASURE(`Total Orders`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Orders"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Orders)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_delivered_orders",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Delivered Orders)",
+                      "expression": "MEASURE(`Delivered Orders`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Delivered Orders (confirmed)",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Delivered status AND valid actual delivery timestamp (96,470). Eight delivered-status orders without timestamps are excluded.",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Delivered Orders)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_canceled_orders",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Canceled Orders)",
+                      "expression": "MEASURE(`Canceled Orders`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Canceled Orders"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Canceled Orders)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_unavailable_orders",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Unavailable Orders)",
+                      "expression": "MEASURE(`Unavailable Orders`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Unavailable Orders"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Unavailable Orders)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_delivery_time",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Average Delivery Time)",
+                      "expression": "MEASURE(`Average Delivery Time`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Average Delivery Time (days)",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Average days from purchase to actual customer delivery, over the 96,476 orders with valid delivery timestamps.",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Average Delivery Time)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_on_time_pct",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(On-Time Delivery Percentage)",
+                      "expression": "MEASURE(`On-Time Delivery Percentage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "On-Time Delivery Percentage",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Delivered on or before the estimated date. Denominator = only the 96,476 orders with valid delivery-delay data.",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(On-Time Delivery Percentage)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_missing_delivery_ts",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Orders with Missing Delivery Timestamps)",
+                      "expression": "MEASURE(`Orders with Missing Delivery Timestamps`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Orders with Missing Delivery Timestamps",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Orders with no recorded actual delivery timestamp. A data-quality indicator, not automatically delivery failures.",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Orders with Missing Delivery Timestamps)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 3,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "note_definitions",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "**Definitions:** *Confirmed Delivered Orders* = delivered status **and** a valid actual delivery timestamp (96,470); the 8 delivered-status orders without timestamps are excluded. *On-Time Delivery %* (93.23%) uses **only the 96,476 orders with valid delivery-delay data** as its denominator. **Negative delivery delay = early delivery; positive = late.** Missing delivery timestamps (2,965) are a data-quality indicator, not automatically delivery failures."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "status_distribution",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Orders)",
+                      "expression": "MEASURE(`Total Orders`)"
+                    },
+                    {
+                      "name": "Order Status",
+                      "expression": "`Order Status`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Order Status Distribution"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(Total Orders)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Total Orders"
+                },
+                "color": {
+                  "fieldName": "Order Status",
+                  "displayName": "Order Status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "actual_vs_estimated",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "delivery_time_comparison",
+                  "fields": [
+                    {
+                      "name": "Delivery Time Metric",
+                      "expression": "`Delivery Time Metric`"
+                    },
+                    {
+                      "name": "sum(Average Days)",
+                      "expression": "SUM(`Average Days`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Actual vs Estimated Delivery Time (days)"
+                },
+                "description": {
+                  "fields": [],
+                  "value": "Averages over the 96,476 orders with valid delivery timestamps."
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Delivery Time Metric",
+                  "displayName": "Delivery Time Metric",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(Average Days)",
+                  "displayName": "Average Days",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 8,
+            "width": 5,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "delay_by_month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Purchase Month",
+                      "expression": "`Purchase Month`"
+                    },
+                    {
+                      "name": "measure(Average Delivery Delay)",
+                      "expression": "MEASURE(`Average Delivery Delay`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Delivery Delay by Purchase Month (days; negative = early)"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "Purchase Month",
+                  "displayName": "Purchase Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Average Delivery Delay)",
+                  "displayName": "Average Delivery Delay",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 8,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "volume_by_month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Purchase Month",
+                      "expression": "`Purchase Month`"
+                    },
+                    {
+                      "name": "measure(Total Orders)",
+                      "expression": "MEASURE(`Total Orders`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Order Volume by Purchase Month"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "Purchase Month",
+                  "displayName": "Purchase Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Total Orders)",
+                  "displayName": "Total Orders",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "on_time_by_state",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Customer State",
+                      "expression": "`Customer State`"
+                    },
+                    {
+                      "name": "measure(On-Time Delivery Percentage)",
+                      "expression": "MEASURE(`On-Time Delivery Percentage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Delivery Performance by Customer State (On-Time %)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Customer State",
+                  "displayName": "Customer State",
+                  "scale": {
+                    "type": "categorical",
+                    "categorySize": {
+                      "number": 15,
+                      "type": "number-of-categories"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(On-Time Delivery Percentage)",
+                  "displayName": "On-Time Delivery Percentage",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "Customer State",
+                  "displayName": "Customer State",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "payment_analytics",
+      "displayName": "Payment Analytics",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_payment_value",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Payment Value)",
+                      "expression": "MEASURE(`Total Payment Value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Payment Value (BRL)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Payment Value)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_payment_records",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Payment Records)",
+                      "expression": "MEASURE(`Total Payment Records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Payment Records"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Payment Records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_orders_with_payments",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Distinct Orders with Payments)",
+                      "expression": "MEASURE(`Distinct Orders with Payments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Distinct Orders with Payments",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Distinct orders carrying at least one payment record. One of the 99,441 Gold orders has no payment record.",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Distinct Orders with Payments)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_payment",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Average Payment Value)",
+                      "expression": "MEASURE(`Average Payment Value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Average Payment Value (BRL)",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Mean captured value per payment record (103,886 records), not per order.",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Average Payment Value)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_installments",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Average Installments)",
+                      "expression": "MEASURE(`Average Installments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Installments"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Average Installments)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_payment_type",
+            "queries": [
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2e2c1064808b39aa2a94c335_Payment Type",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Payment Type",
+                      "expression": "`Payment Type`"
+                    },
+                    {
+                      "name": "Payment Type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Payment Type"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "Payment Type",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2e2c1064808b39aa2a94c335_Payment Type"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "note_payment_data",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "**How to read this page:** the source data contains **no payment timestamp**, so all time series use the **order purchase date inherited from the order** — never a payment date. **Payment Value is structurally different from Merchandise Revenue** (it includes freight, taxes and vouchers spread across sequential payments); the two are never combined or compared as equivalents. Zero-installment records are preserved as-is. `not_defined` payment type (3 records) is shown honestly, not hidden."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "value_by_type",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Payment Type",
+                      "expression": "`Payment Type`"
+                    },
+                    {
+                      "name": "measure(Total Payment Value)",
+                      "expression": "MEASURE(`Total Payment Value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Payment Value by Payment Type (BRL)"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Payment Type",
+                  "displayName": "Payment Type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Total Payment Value)",
+                  "displayName": "Total Payment Value (BRL)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "records_by_type",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Payment Records)",
+                      "expression": "MEASURE(`Total Payment Records`)"
+                    },
+                    {
+                      "name": "Payment Type",
+                      "expression": "`Payment Type`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Payment Record Distribution by Payment Type"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(Total Payment Records)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Total Payment Records"
+                },
+                "color": {
+                  "fieldName": "Payment Type",
+                  "displayName": "Payment Type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "installment_distribution",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Payment Installments",
+                      "expression": "`Payment Installments`"
+                    },
+                    {
+                      "name": "measure(Total Payment Records)",
+                      "expression": "MEASURE(`Total Payment Records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Installment Distribution (zero installments preserved)"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Payment Installments",
+                  "displayName": "Payment Installments",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Total Payment Records)",
+                  "displayName": "Total Payment Records",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "value_by_month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Purchase Month",
+                      "expression": "`Purchase Month`"
+                    },
+                    {
+                      "name": "measure(Total Payment Value)",
+                      "expression": "MEASURE(`Total Payment Value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Payment Value by Order Purchase Month (BRL)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "Purchase Month",
+                  "displayName": "Purchase Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Total Payment Value)",
+                  "displayName": "Total Payment Value (BRL)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "method_contribution",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Payment Value Contribution)",
+                      "expression": "MEASURE(`Payment Value Contribution`)"
+                    },
+                    {
+                      "name": "Payment Type",
+                      "expression": "`Payment Type`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Payment Method Contribution (share of all payment value)"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(Payment Value Contribution)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Payment Value Contribution"
+                },
+                "color": {
+                  "fieldName": "Payment Type",
+                  "displayName": "Payment Type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 20,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "avg_value_by_type",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Payment Type",
+                      "expression": "`Payment Type`"
+                    },
+                    {
+                      "name": "measure(Average Payment Value)",
+                      "expression": "MEASURE(`Average Payment Value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Average Payment Value by Payment Type (BRL)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Payment Type",
+                  "displayName": "Payment Type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Average Payment Value)",
+                  "displayName": "Average Payment Value (BRL)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "Payment Type",
+                  "displayName": "Payment Type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 20,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "reviews_satisfaction",
+      "displayName": "Reviews & Customer Satisfaction",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_total_reviews",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Total Reviews)",
+                      "expression": "MEASURE(`Total Reviews`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Reviews"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total Reviews)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_score",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Average Review Score)",
+                      "expression": "MEASURE(`Average Review Score`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Review Score (1-5)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Average Review Score)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_five_star",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Five-Star Reviews)",
+                      "expression": "MEASURE(`Five-Star Reviews`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Five-Star Reviews"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Five-Star Reviews)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_one_star",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(One-Star Reviews)",
+                      "expression": "MEASURE(`One-Star Reviews`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "One-Star Reviews"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(One-Star Reviews)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_positive_pct",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Positive Review Percentage)",
+                      "expression": "MEASURE(`Positive Review Percentage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Positive Review Percentage (4-5)",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Scores 4-5 as a share of valid scored reviews (99,223). Orders without reviews are never counted as negative.",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Positive Review Percentage)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_negative_pct",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "measure(Negative Review Percentage)",
+                      "expression": "MEASURE(`Negative Review Percentage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Negative Review Percentage (1-2)",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Scores 1-2 as a share of valid scored reviews (99,223).",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Negative Review Percentage)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "note_review_definitions",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "**Definitions:** *Positive* = scores 4-5, *Neutral* = score 3, *Negative* = scores 1-2. Percentages (77.07% / 14.69%) use **valid scored reviews only** as the denominator. **91 reviews have missing creation timestamps** and are excluded from date-based trends. **769 orders have no review at all** — absent reviews are *not* counted as negative. Review Creation Date and Order Purchase Date are distinct concepts and labelled separately."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "score_distribution",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Review Score",
+                      "expression": "`Review Score`"
+                    },
+                    {
+                      "name": "measure(Total Reviews)",
+                      "expression": "MEASURE(`Total Reviews`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "fields": [],
+                  "value": "Review Score Distribution (1-5)"
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 3
+                  }
+                ]
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Review Score",
+                  "displayName": "Review Score",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Total Reviews)",
+                  "displayName": "Total Reviews",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBackgroundColor": {
+                "light": "#F2EBEB"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "sentiment_comparison",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_sentiment",
+                  "fields": [
+                    {
+                      "name": "Sentiment",
+                      "expression": "`Sentiment`"
+                    },
+                    {
+                      "name": "sum(Reviews)",
+                      "expression": "SUM(`Reviews`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Positive vs Negative Review Comparison"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Sentiment",
+                  "displayName": "Sentiment",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(Reviews)",
+                  "displayName": "Reviews",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "monthly_trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Review Creation Month",
+                      "expression": "`Review Creation Month`"
+                    },
+                    {
+                      "name": "measure(Total Reviews)",
+                      "expression": "MEASURE(`Total Reviews`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`Review Creation Month` IS NOT NULL"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "fields": [],
+                  "value": "Monthly Review Trend (by review creation month)"
+                },
+                "description": "Excludes the 91 reviews with missing creation timestamps."
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "Review Creation Month",
+                  "displayName": "Review Creation Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Total Reviews)",
+                  "displayName": "Total Reviews",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "avg_score_by_state",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Customer State",
+                      "expression": "`Customer State`"
+                    },
+                    {
+                      "name": "measure(Average Review Score)",
+                      "expression": "MEASURE(`Average Review Score`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Average Review Score by Customer State"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Customer State",
+                  "displayName": "Customer State",
+                  "scale": {
+                    "categorySize": {
+                      "number": 15,
+                      "type": "number-of-categories"
+                    },
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Average Review Score)",
+                  "displayName": "Average Review Score",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "volume_by_state",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Customer State",
+                      "expression": "`Customer State`"
+                    },
+                    {
+                      "name": "measure(Total Reviews)",
+                      "expression": "MEASURE(`Total Reviews`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Review Volume by Customer State"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Customer State",
+                  "displayName": "Customer State",
+                  "scale": {
+                    "categorySize": {
+                      "number": 15,
+                      "type": "number-of-categories"
+                    },
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(Total Reviews)",
+                  "displayName": "Total Reviews",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter_purchase_year",
+            "queries": [
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d411097a8cbef4eb3a2df89_Order Year",
+                "query": {
+                  "datasetName": "sales_analytics",
+                  "fields": [
+                    {
+                      "name": "Order Year",
+                      "expression": "`Order Year`"
+                    },
+                    {
+                      "name": "Order Year_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d0611c5ac76fdb83b71fad0_Purchase Year",
+                "query": {
+                  "datasetName": "customer_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Purchase Year",
+                      "expression": "`Purchase Year`"
+                    },
+                    {
+                      "name": "Purchase Year_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d5a1bd4bcc1d77941602b0e_Purchase Year",
+                "query": {
+                  "datasetName": "product_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Purchase Year",
+                      "expression": "`Purchase Year`"
+                    },
+                    {
+                      "name": "Purchase Year_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d771ce8b133c81bfd045480_Purchase Year",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Purchase Year",
+                      "expression": "`Purchase Year`"
+                    },
+                    {
+                      "name": "Purchase Year_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2e2c1064808b39aa2a94c335_Purchase Year",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Purchase Year",
+                      "expression": "`Purchase Year`"
+                    },
+                    {
+                      "name": "Purchase Year_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Purchase Year"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "Order Year",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d411097a8cbef4eb3a2df89_Order Year"
+                  },
+                  {
+                    "fieldName": "Purchase Year",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d0611c5ac76fdb83b71fad0_Purchase Year"
+                  },
+                  {
+                    "fieldName": "Purchase Year",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d5a1bd4bcc1d77941602b0e_Purchase Year"
+                  },
+                  {
+                    "fieldName": "Purchase Year",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d771ce8b133c81bfd045480_Purchase Year"
+                  },
+                  {
+                    "fieldName": "Purchase Year",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2e2c1064808b39aa2a94c335_Purchase Year"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_customer_state",
+            "queries": [
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d411097a8cbef4eb3a2df89_Customer State",
+                "query": {
+                  "datasetName": "sales_analytics",
+                  "fields": [
+                    {
+                      "name": "Customer State",
+                      "expression": "`Customer State`"
+                    },
+                    {
+                      "name": "Customer State_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d0611c5ac76fdb83b71fad0_Customer State",
+                "query": {
+                  "datasetName": "customer_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Customer State",
+                      "expression": "`Customer State`"
+                    },
+                    {
+                      "name": "Customer State_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d771ce8b133c81bfd045480_Customer State",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Customer State",
+                      "expression": "`Customer State`"
+                    },
+                    {
+                      "name": "Customer State_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2e2c1064808b39aa2a94c335_Customer State",
+                "query": {
+                  "datasetName": "payment_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Customer State",
+                      "expression": "`Customer State`"
+                    },
+                    {
+                      "name": "Customer State_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d231cbb8604fb5a556ef9d1_Customer State",
+                "query": {
+                  "datasetName": "review_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Customer State",
+                      "expression": "`Customer State`"
+                    },
+                    {
+                      "name": "Customer State_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Customer State"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "Customer State",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d411097a8cbef4eb3a2df89_Customer State"
+                  },
+                  {
+                    "fieldName": "Customer State",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d0611c5ac76fdb83b71fad0_Customer State"
+                  },
+                  {
+                    "fieldName": "Customer State",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d771ce8b133c81bfd045480_Customer State"
+                  },
+                  {
+                    "fieldName": "Customer State",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2e2c1064808b39aa2a94c335_Customer State"
+                  },
+                  {
+                    "fieldName": "Customer State",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d231cbb8604fb5a556ef9d1_Customer State"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_product_category",
+            "queries": [
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d411097a8cbef4eb3a2df89_Product Category",
+                "query": {
+                  "datasetName": "sales_analytics",
+                  "fields": [
+                    {
+                      "name": "Product Category",
+                      "expression": "`Product Category`"
+                    },
+                    {
+                      "name": "Product Category_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d5a1bd4bcc1d77941602b0e_Product Category",
+                "query": {
+                  "datasetName": "product_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Product Category",
+                      "expression": "`Product Category`"
+                    },
+                    {
+                      "name": "Product Category_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Product Category"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "Product Category",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d411097a8cbef4eb3a2df89_Product Category"
+                  },
+                  {
+                    "fieldName": "Product Category",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d5a1bd4bcc1d77941602b0e_Product Category"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_order_status",
+            "queries": [
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d411097a8cbef4eb3a2df89_Order Status",
+                "query": {
+                  "datasetName": "sales_analytics",
+                  "fields": [
+                    {
+                      "name": "Order Status",
+                      "expression": "`Order Status`"
+                    },
+                    {
+                      "name": "Order Status_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d0611c5ac76fdb83b71fad0_Order Status",
+                "query": {
+                  "datasetName": "customer_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Order Status",
+                      "expression": "`Order Status`"
+                    },
+                    {
+                      "name": "Order Status_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d771ce8b133c81bfd045480_Order Status",
+                "query": {
+                  "datasetName": "order_analytics_mv",
+                  "fields": [
+                    {
+                      "name": "Order Status",
+                      "expression": "`Order Status`"
+                    },
+                    {
+                      "name": "Order Status_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Order Status"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "Order Status",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d411097a8cbef4eb3a2df89_Order Status"
+                  },
+                  {
+                    "fieldName": "Order Status",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d0611c5ac76fdb83b71fad0_Order Status"
+                  },
+                  {
+                    "fieldName": "Order Status",
+                    "queryName": "dashboards/01f1f70bde011e1f8e89ee151ce502a3/datasets/01f1f70f2d771ce8b133c81bfd045480_Order Status"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#000000"
+      },
+      "widgetBorderColor": {
+        "light": "#000000",
+        "dark": "#F8F8F8"
+      },
+      "fontColor": {
+        "light": "#000000",
+        "dark": "#00FF00"
+      },
+      "selectionColor": {
+        "light": "#FF00FF",
+        "dark": "#FFFFFF"
+      },
+      "visualizationColors": [
+        "#EE7733",
+        "#0077BB",
+        "#33BBEE",
+        "#EE3377",
+        "#CC3311",
+        "#009988",
+        "#BBBBBB"
+      ],
+      "widgetHeaderAlignment": "LEFT",
+      "gridLineColor": {
+        "dark": "#FFFFFF"
+      },
+      "axisLineColor": {
+        "dark": "#FFFFFF"
+      }
+    },
+    "applyModeEnabled": false
+  }
+}

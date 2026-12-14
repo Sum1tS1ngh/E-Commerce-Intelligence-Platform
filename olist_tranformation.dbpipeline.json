@@ -1,0 +1,22 @@
+{
+  "name": "olist_tranformation",
+  "catalog": "ecommerce_analytics",
+  "schema": "silver",
+  "serverless": true,
+  "photon": true,
+  "channel": "CURRENT",
+  "continuous": false,
+  "development": false,
+  "libraries": [
+    {
+      "glob": {
+        "include": "/Workspace/Users/smitsingh019@gmail.com/New Pipeline 2026-12-13 18:08/Bronze-to-Silver/my_transformation.py"
+      }
+    },
+    {
+      "glob": {
+        "include": "/Workspace/Users/smitsingh019@gmail.com/New Pipeline 2026-12-13 18:08/silver-to-gold/**"
+      }
+    }
+  ]
+}
